@@ -1,10 +1,10 @@
 {
   "manifest_version": 2,
   "name": "__MSG_extensionName__",
-  "version": "1.1.6",
-  "author": "Kestrel",
+  "version": "1.2.0",
+  "author": "Kestrel (original version)",
   "description": "__MSG_extensionDescription__",
-  "homepage_url": "https://github.com/nkestrel/mediaurltimestamper",
+  "homepage_url": "https://github.com/olfMombach/media-url-timestamper",
   "default_locale": "en",
 
   "icons": {
@@ -12,10 +12,16 @@
     "96": "icons/icon.svg"
   },
 
-  "applications": {
+  "browser_specific_settings": {
     "gecko": {
-      "id": "mediaurltimestamper@kestrel",
-      "strict_min_version": "60.0"
+      "id": "mediaurltimestamper-android@example.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   },
 
@@ -140,21 +146,20 @@
     }
   ],
 
-  "page_action": {
+  "browser_action": {
     "default_icon": {
       "19": "icons/icondisabled.svg",
       "38": "icons/icondisabled.svg"
-    }
+    },
+    "default_title": "__MSG_extensionName__",
+    "default_popup": "popup/popup.html"
   },
 
   "options_ui": {
-    "page": "options/options.html",
-    "browser_style": true
+    "page": "options/options.html"
   },
 
   "permissions": [
-    "history",
-    "storage",
-    "contextMenus"
+    "storage"
   ]
 }

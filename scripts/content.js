@@ -1,17 +1,11 @@
 /*
- * Media URL Timestamper
- * Firefox Web Extension
- * Copyright (C) 2017 Kestrel
- *
- * This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ * Media URL Timestamper (Android port)
+ * Original Copyright (C) 2017 Kestrel - MPL 2.0
  */
 
 "use strict";
 
-const MESSAGE_ID = "MediaURLTimestamper",
-      LOCATION_CHANGE_INTERVAL_MS = 1000;
+const LOCATION_CHANGE_INTERVAL_MS = 1000;
 
 var options,
     currentSite,
@@ -27,19 +21,21 @@ var options,
     prevLivePlaying;
 
 function setupOptions() {
-
   identifyWebsite();
+  if (!currentSite) {
+    return;
+  }
 
   automaticMode = options.automaticTimestamp;
-  updatePageAction();
+  updateAction();
 
-  // Detect location change
+  // Detect location change (also catches SPA navigation on m.youtube.com)
   clearInterval(locationChangeTimer);
-  locationChangeTimer = setInterval(function(event) {
+  locationChangeTimer = setInterval(function() {
     let url = window.location.href;
     if (url != currentLocation) {
       checkMethodAvailable();
-      updatePageAction();
+      updateAction();
       currentLocation = url;
       initialLocation = url;
       locationChanged = true;
@@ -50,11 +46,9 @@ function setupOptions() {
 }
 
 function setupAutomaticTimestamp() {
-  // Use a simple poll to find media element, read the current time
-  // and update URL
   clearInterval(updateTimer);
   if (automaticMode) {
-    updateTimer = setInterval(function(event) {
+    updateTimer = setInterval(function() {
       if (checkMethodAvailable()) {
         doTimestamp();
       }
@@ -63,22 +57,19 @@ function setupAutomaticTimestamp() {
 }
 
 function identifyWebsite() {
-  for (let website of websites) {
-    for (let domain of website.domains) {
-      if (window.location.hostname.endsWith(domain)) {
-        currentSite = website;
-        break;
-      }
-    }
-  }
+  let host = window.location.hostname;
+  currentSite = websites.find((site) =>
+    site.domains.some((d) => host == d || host.endsWith("." + d)));
 }
 
 function checkMethodAvailable() {
   currentMethod = null;
-  for (let method of currentSite.methods) {
-    if (!method.disabled && isValidPath(method.paths)) {
-      currentMethod = method;
-      break;
+  if (currentSite) {
+    for (let method of currentSite.methods) {
+      if (!method.disabled && isValidPath(method.paths)) {
+        currentMethod = method;
+        break;
+      }
     }
   }
   return currentMethod != null;
@@ -90,12 +81,15 @@ function doTimestamp(force) {
 }
 
 window.addEventListener("message", function(event) {
+  if (!event.data || !currentSite) {
+    return;
+  }
   switch (event.data.type) {
-    case "returnMediaTime":
+    case "returnMediaTime": {
       let timeSec = event.data.time;
       let durationSec = event.data.duration;
       let livePlaying = event.data.livePlaying;
-      if (timeSec && durationSec) {
+      if (timeSec && durationSec && currentMethod) {
         let force = event.data.force;
         let autoZone = durationSec > options.minimumDurationMin * 60 &&
                        timeSec > options.ignoreStartSec &&
@@ -116,12 +110,12 @@ window.addEventListener("message", function(event) {
       }
       prevLivePlaying = livePlaying;
       break;
+    }
     case "mediaFrame":
       frameWindow = event.source;
       break;
   }
 }, false);
-
 
 function updateTimestamp(timeString) {
   let oldURL = window.location.href;
@@ -133,11 +127,7 @@ function updateTimestamp(timeString) {
   }
 
   if (currentMethod.type == "hash") {
-    if (!timeString) {
-      hash = ""
-    } else {
-      hash = "#" + currentMethod.parameter + "=" + timeString;
-    }
+    hash = timeString ? "#" + currentMethod.parameter + "=" + timeString : "";
   } else {
     if (!timeString) {
       searchParams.delete(currentMethod.parameter);
@@ -161,18 +151,14 @@ function updateTimestamp(timeString) {
   let query = searchParams.toString();
   query = (query.length > 0 ? "?" : "") + query;
 
-  if (query != window.location.search ||
-      hash != window.location.hash) {
-
+  if (query != window.location.search || hash != window.location.hash) {
     let newPath = window.location.pathname + query + hash;
-    // Replace history and preserve existing state
+    // Replace history entry and preserve existing state
     window.history.replaceState(window.history.state, "", newPath);
-    // Need to reshow pageAction after replacing history.
-    updatePageAction();
-    // Remove old timestamp URL from global history to avoid spam but
-    // optionally keep initial URL so links are still marked as visited.
+    updateAction();
+    // Desktop only: remove old timestamp URL from global history
     if (!options.keepOriginalVisited || oldURL != initialLocation) {
-      browser.runtime.sendMessage({action: "historyDeleteUrl", url: oldURL});
+      browser.runtime.sendMessage({action: "historyDeleteUrl", url: oldURL}).catch(() => {});
     }
     // Update current location so it is not detected as a location change
     currentLocation = window.location.href;
@@ -182,11 +168,11 @@ function updateTimestamp(timeString) {
 function isValidPath(paths) {
   const segments = window.location.pathname.replace(/^\/|\/$/g, '').split("/");
   for (let path of paths) {
-    if (["","/"].includes(path))
+    if (["", "/"].includes(path))
       return true;
     let patterns = path.replace(/^\/|\/$/g, '').split("/");
     if (patterns.length > segments.length)
-      break;
+      continue;
     let match = true;
     for (let i = 0; i < patterns.length; i++) {
       // Wildcard matching for path segments, last segment only needs to match
@@ -207,28 +193,28 @@ function isValidPath(paths) {
 }
 
 function convertTimeToString(timeSec, format) {
-  let time;
   if (format == "seconds") {
-    time = Math.trunc(timeSec);
-  } else {
-    // Convert seconds to {hours}h{minutes}m{seconds}s
-    let hours = Math.trunc(timeSec / 3600);
-    let minutes = Math.trunc(timeSec / 60) % 60;
-    let seconds = Math.trunc(timeSec % 60);
-    time = (hours > 0 ? hours + "h" : "") +
-           (minutes > 0 ? minutes + "m" : "") +
-           (seconds > 0 ? seconds + "s" : "");
+    return Math.trunc(timeSec);
   }
-  return time;
+  // Convert seconds to {hours}h{minutes}m{seconds}s
+  let hours = Math.trunc(timeSec / 3600);
+  let minutes = Math.trunc(timeSec / 60) % 60;
+  let seconds = Math.trunc(timeSec % 60);
+  return (hours > 0 ? hours + "h" : "") +
+         (minutes > 0 ? minutes + "m" : "") +
+         (seconds > 0 ? seconds + "s" : "");
 }
 
-function updatePageAction() {
-    browser.runtime.sendMessage({action: "updatePageAction",
-                                 show: (currentMethod ? options.showPageAction : false),
-                                 automatic: automaticMode});
+function updateAction() {
+  browser.runtime.sendMessage({action: "updateAction",
+                               show: currentMethod != null,
+                               automatic: automaticMode}).catch(() => {});
 }
 
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!currentSite) {
+    return;
+  }
   switch (message.action) {
     case "doTimestamp":
       if (checkMethodAvailable()) {
@@ -236,32 +222,30 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       break;
     case "clearTimestamp":
+      checkMethodAvailable();
       updateTimestamp("");
       break;
-    case "toggleAuto":
-      automaticMode = !automaticMode;
+    case "setAuto":
+      automaticMode = !!message.value;
       setupAutomaticTimestamp();
-      updatePageAction();
+      updateAction();
       break;
-    case "getAutoMode":
-      sendResponse(automaticMode);
+    case "getState":
+      sendResponse({automatic: !!automaticMode, available: checkMethodAvailable()});
       break;
   }
 });
 
 browser.storage.local.get(defaultOptions).then((items) => {
-  // Firefox 51 and below have items inside items[0]
-  if (Array.isArray(items)) {
-    options = items[0];
-  } else {
-    options = items;
-  }
+  options = Array.isArray(items) ? items[0] : items;
   setupOptions();
 });
 
-browser.storage.onChanged.addListener(function(changes, areaName) {
-  let changedItems = Object.keys(changes);
-  for (let item of changedItems) {
+browser.storage.onChanged.addListener(function(changes) {
+  if (!options) {
+    return;
+  }
+  for (let item of Object.keys(changes)) {
     let value = changes[item].newValue;
     if (typeof value === "undefined") {
       value = defaultOptions[item];
@@ -270,10 +254,3 @@ browser.storage.onChanged.addListener(function(changes, areaName) {
   }
   setupOptions();
 });
-
-
-
-
-
-
-

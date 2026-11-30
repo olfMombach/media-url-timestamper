@@ -1,59 +1,33 @@
-
 {
   "extensionName": {
-    "message": "Media URL Timestamper",
+    "message": "Media URL Timestamper - Android Port",
     "description": "Name of the extension."
   },
   "extensionDescription": {
-    "message": "Remember audio/video playback position for later resuming without cookies, storage or logging in by automatically timestamping the link. Compatible with Youtube, SoundCloud, Invidious and others.",
+    "message": "Remember audio/video playback position for later resuming without cookies, storage or logging in by automatically timestamping the link. Compatible with Youtube (incl. mobile site), SoundCloud, Invidious and others. Android port.",
     "description": "Description of the extension."
   },
-  "tooltip_automaticMode": {
-    "message": "auto"
-  },
-  "tooltip_manualMode": {
-    "message": "manual"
-  },
-  "menu_updateTimestamp": {
-    "message": "Update timestamp"
-  },
-  "menu_clearTimestamp": {
-    "message": "Clear timestamp"
-  },
-  "menu_toggleAuto": {
-    "message": "Automatic mode"
-  },
-  "options_showPageAction": {
-    "message": "Show icon in address bar"
-  },
+  "tooltip_automaticMode": { "message": "auto" },
+  "tooltip_manualMode": { "message": "manual" },
+  "popup_update": { "message": "Update timestamp now" },
+  "popup_clear": { "message": "Clear timestamp" },
+  "popup_auto": { "message": "Automatic mode (this page)" },
+  "popup_settings": { "message": "Settings" },
+  "popup_unsupported": { "message": "This page is not supported." },
+  "popup_noMethod": { "message": "No video page detected here." },
+  "popup_done": { "message": "Done." },
   "options_keepOriginalVisited": {
-    "message": "Keep original URL in history so links still appear as visited"
+    "message": "Keep original URL in history so links still appear as visited (desktop only)"
   },
   "options_automaticTimestamp": {
     "message": "Automatic mode enabled globally by default"
   },
-  "options_title_automaticMode": {
-    "message": "Automatic mode settings"
-  },
-  "options_minimumDurationMin": {
-    "message": "Minimum media duration:"
-  },
-  "options_pollIntervalSec": {
-    "message": "Update interval:"
-  },
-  "options_ignoreStartSec": {
-    "message": "Ignore start:"
-  },
-  "options_ignoreEndSec": {
-    "message": "Ignore end:"
-  },
-  "options_seconds": {
-    "message": "seconds"
-  },
-  "options_minutes": {
-    "message": "minutes"
-  },
-  "options_btndefault": {
-    "message": "Defaults"
-  }
+  "options_title_automaticMode": { "message": "Automatic mode settings" },
+  "options_minimumDurationMin": { "message": "Minimum media duration:" },
+  "options_pollIntervalSec": { "message": "Update interval:" },
+  "options_ignoreStartSec": { "message": "Ignore start:" },
+  "options_ignoreEndSec": { "message": "Ignore end:" },
+  "options_seconds": { "message": "seconds" },
+  "options_minutes": { "message": "minutes" },
+  "options_btndefault": { "message": "Defaults" }
 }

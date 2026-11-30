@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; }
+body { font: 16px sans-serif; margin: 12px; }
+h2 { font-size: 1.1em; font-weight: 400; margin: 20px 0 8px; }
+.row { display: flex; align-items: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.row input[type="number"] { width: 80px; font-size: 1em; padding: 4px; }
+.row input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; }
+button { font-size: 1em; padding: 10px 16px; }

@@ -1,14 +1,32 @@
 /*
- * Media URL Timestamper
- * Firefox Web Extension
- * Copyright (C) 2017 Kestrel
- *
- * This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ * Media URL Timestamper (Android port)
+ * Original Copyright (C) 2017 Kestrel - MPL 2.0
  */
 
 "use strict";
+
+// ---- YouTube helpers (desktop + mobile m.youtube.com) ----
+
+function ytMainVideo() {
+  return document.querySelector("#movie_player video.html5-main-video") ||
+         document.querySelector(".html5-video-player video") ||
+         document.querySelector("video.html5-main-video");
+}
+
+function ytIsLiveStream() {
+  // Ask the page's player object (works on desktop and mobile site)
+  try {
+    let player = document.getElementById("movie_player");
+    let api = player && player.wrappedJSObject;
+    if (api && typeof api.getVideoData == "function") {
+      let data = api.getVideoData();
+      if (data) {
+        return !!data.isLive;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
 
 const websites = [
   { id: "youtube",
@@ -61,8 +79,7 @@ const websites = [
       "invidious.tiekoetter.com",
       "invidious.slipfox.xyz"
     ],
-    // Have choice of query or hash but query resumes faster and doesn't
-    // cause the video to skip during playback
+    // Query resumes faster and doesn't cause the video to skip during playback
     methods: [{
       paths: ["/watch"],
       type: "query",
@@ -86,15 +103,32 @@ const websites = [
       parameter: "start",
       format: "seconds"
     }],
+    getVideo: function() {
+      // Pick the real player video (mobile site may contain extra videos)
+      return ytMainVideo() || undefined;
+    },
     adPlaying: function() {
       let player = document.getElementsByClassName("html5-video-player")[0];
-      return player && player.classList.contains("ad-interrupting");
+      if (player && (player.classList.contains("ad-interrupting") ||
+                     player.classList.contains("ad-showing"))) {
+        return true;
+      }
+      return !!document.querySelector(".ytp-ad-player-overlay, .ytp-ad-player-overlay-layout");
     },
     livePlaying: function() {
+      // Desktop UI: live button is disabled when already at live edge
       if (document.getElementsByClassName("ytp-live").length > 0) {
-        // Live button is disabled when already live
         let liveBadge = document.getElementsByClassName("ytp-live-badge")[0];
-        return liveBadge && liveBadge.disabled;
+        return !!(liveBadge && liveBadge.disabled);
+      }
+      // Mobile UI / fallback: ask player, then check distance to live edge
+      if (ytIsLiveStream()) {
+        let video = ytMainVideo();
+        if (video && video.seekable && video.seekable.length > 0) {
+          let end = video.seekable.end(video.seekable.length - 1);
+          return (end - video.currentTime) < 15;
+        }
+        return true;
       }
       return false;
     }

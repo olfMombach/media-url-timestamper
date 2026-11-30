@@ -1,11 +1,6 @@
 /*
- * Media URL Timestamper
- * Firefox Web Extension
- * Copyright (C) 2017 Kestrel
- *
- * This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ * Media URL Timestamper (Android port)
+ * Original Copyright (C) 2017 Kestrel - MPL 2.0
  */
 
 "use strict";
@@ -34,17 +29,14 @@ function saveOption(e) {
   }
 }
 
-function restoreOptions(event) {
+function restoreOptions() {
   browser.storage.local.get(defaultOptions).then((results) => {
     for (let key of Object.keys(results)) {
       let value = results[key];
       for (let el of document.getElementsByName(key)) {
-        switch(el.type) {
+        switch (el.type) {
           case "checkbox":
             el.checked = value;
-            break;
-          case "radio":
-            el.checked = (el.value == value);
             break;
           case "number":
             el.value = value.toString();
@@ -58,30 +50,16 @@ function restoreOptions(event) {
 }
 
 function restoreDefaults() {
-  browser.storage.local.clear();
-  restoreOptions();
+  browser.storage.local.clear().then(restoreOptions);
 }
 
-document.addEventListener("DOMContentLoaded", restoreOptions);
-document.getElementById("btndefault").addEventListener("click", restoreDefaults);
-
-let labels = document.querySelectorAll("label");
-for (let label of labels) {
-  let inputId = label.getAttribute("for");
-  if (inputId) {
-    label.textContent = browser.i18n.getMessage("options_" + inputId);
-  }
+for (let el of document.querySelectorAll("[data-i18n]")) {
+  el.textContent = browser.i18n.getMessage(el.dataset.i18n);
 }
 
-let titles = document.getElementsByClassName("text-section-header");
-for (let title of titles) {
-  title.textContent = browser.i18n.getMessage("options_" + title.id);
-}
-
-let inputs = document.querySelectorAll("input, select");
-for (let input of inputs) {
+for (let input of document.querySelectorAll("input")) {
   input.addEventListener("input", saveOption);
-  if (input.type == "button") {
-    input.value = browser.i18n.getMessage("options_" + input.id);
-  }
 }
+
+document.getElementById("btndefault").addEventListener("click", restoreDefaults);
+restoreOptions();

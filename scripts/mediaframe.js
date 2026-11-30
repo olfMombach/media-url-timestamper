@@ -1,51 +1,45 @@
 /*
- * Media URL Timestamper
- * Firefox Web Extension
- * Copyright (C) 2017 Kestrel
- *
- * This Source Code Form is subject to the terms of the Mozilla Public
- * License, v. 2.0. If a copy of the MPL was not distributed with this
- * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ * Media URL Timestamper (Android port)
+ * Original Copyright (C) 2017 Kestrel - MPL 2.0
  */
 
 "use strict";
 
-function getMediaTime(force, currentSite) {
-  // Prevent ads from replacing existing timestamp
-  let adPlaying = false;
-  if (typeof currentSite.adPlaying != "undefined") {
-    adPlaying = currentSite.adPlaying();
-  } else {
-    adPlaying = false;
+function findMainVideo(currentSite) {
+  let video;
+  if (typeof currentSite.getVideo == "function") {
+    video = currentSite.getVideo();
   }
-  let livePlaying = false;
-  if (typeof currentSite.livePlaying != "undefined") {
-    livePlaying = currentSite.livePlaying();
-  } else {
-    livePlaying = false;
+  if (video) {
+    return video;
   }
+  // Assume longest video is main content
+  for (let v of document.getElementsByTagName("video")) {
+    if (!isNaN(v.duration) && (!video || v.duration > video.duration)) {
+      video = v;
+    }
+  }
+  return video;
+}
 
+function getMediaTime(force, currentSite) {
   let result = {};
-  if (!adPlaying && !livePlaying) {
-    if (typeof currentSite.getTimeAndDuration != "undefined") {
-      result = currentSite.getTimeAndDuration();
-    } else {
-      let mainVideo;
-      if (typeof currentSite.getVideo != "undefined") {
-        mainVideo = currentSite.getVideo();
+  let livePlaying = false;
+
+  if (currentSite) {
+    let adPlaying = typeof currentSite.adPlaying == "function" ? !!currentSite.adPlaying() : false;
+    livePlaying = typeof currentSite.livePlaying == "function" ? !!currentSite.livePlaying() : false;
+
+    // Prevent ads/live from replacing existing timestamp
+    if (!adPlaying && !livePlaying) {
+      if (typeof currentSite.getTimeAndDuration == "function") {
+        result = currentSite.getTimeAndDuration();
       } else {
-        let videos = document.getElementsByTagName("video");
-        for (let video of videos) {
-          // Assume longest video is main content
-          if (!isNaN(video.duration) &&
-              (!mainVideo || video.duration > mainVideo.duration)) {
-            mainVideo = video;
-          }
+        let mainVideo = findMainVideo(currentSite);
+        if (mainVideo) {
+          result.timeSec = mainVideo.currentTime;
+          result.durationSec = mainVideo.duration;
         }
-      }
-      if (mainVideo) {
-        result.timeSec = mainVideo.currentTime;
-        result.durationSec = mainVideo.duration;
       }
     }
   }
@@ -55,9 +49,7 @@ function getMediaTime(force, currentSite) {
                              duration: result.durationSec,
                              livePlaying,
                              force: force}, '*');
-
 }
-
 
 function convertTimeStringToSec(timeString) {
   // Convert time format "00:00:00" to seconds
@@ -86,15 +78,8 @@ function getTimeString(baseElement, className) {
 window.parent.postMessage({type: "mediaFrame"}, '*');
 
 window.addEventListener("message", function(event) {
-  if (event.data.type == "getMediaTime") {
-    let currentSite;
-    for (let website of websites) {
-      if (website.id == event.data.websiteId) {
-        currentSite = website;
-        break;
-      }
-    }
+  if (event.data && event.data.type == "getMediaTime") {
+    let currentSite = websites.find((w) => w.id == event.data.websiteId);
     getMediaTime(event.data.force, currentSite);
   }
 }, false);
-

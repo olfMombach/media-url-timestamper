@@ -2,47 +2,21 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <link rel="stylesheet" href="chrome://browser/content/extension.css">
-    <link rel="stylesheet" href="tweaks.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="options.css">
   </head>
   <body>
-    <div class="panel">
-      <div class="panel-section panel-section-formElements">
-        <div class="checkboxItem">
-          <input id="showPageAction" type="checkbox" name="showPageAction"><label for="showPageAction"/>
-        </div>
-        <div class="checkboxItem">
-          <input id="keepOriginalVisited" type="checkbox" name="keepOriginalVisited"><label for="keepOriginalVisited"/>
-        </div>
-        <div class="checkboxItem">
-          <input id="automaticTimestamp" type="checkbox" name="automaticTimestamp"><label for="automaticTimestamp"/>
-        </div>
-      </div>
-      <div id="automaticPanel" class="panel">
-        <div class="panel-section-header">
-          <div id="title_automaticMode" class="text-section-header"></div>
-        </div>
-        <div class="panel-section panel-section-formElements">
-          <div class="panel-formElements-item">
-            <label for="minimumDurationMin"></label><input id="minimumDurationMin" type="number" name="minimumDurationMin" min="0" step="1" required><label for="minutes"></label>
-          </div>
-          <div class="panel-formElements-item">
-            <label for="pollIntervalSec"></label><input id="pollIntervalSec" type="number" name="pollIntervalSec" min="1" step="1" required><label for="seconds"></label>
-          </div>
-          <div class="panel-formElements-item">
-            <label for="ignoreStartSec"></label><input id="ignoreStartSec" type="number" name="ignoreStartSec" min="0" step="1" required><label for="seconds"></label>
-          </div>
-          <div class="panel-formElements-item">
-            <label for="ignoreEndSec"></label><input id="ignoreEndSec" type="number" name="ignoreEndSec" min="0" step="1" required><label for="seconds"></label>
-          </div>
-        </div>
-      </div>
-      <div class="panel-section panel-section-formElements">
-        <div class="panel-formElements-item">
-          <input id="btndefault" type="button">
-        </div>
-      </div>
-    </div>
+    <label class="row"><input type="checkbox" name="keepOriginalVisited"><span data-i18n="options_keepOriginalVisited"></span></label>
+    <label class="row"><input type="checkbox" name="automaticTimestamp"><span data-i18n="options_automaticTimestamp"></span></label>
+
+    <h2 data-i18n="options_title_automaticMode"></h2>
+    <label class="row"><span data-i18n="options_minimumDurationMin"></span><input type="number" name="minimumDurationMin" min="0" step="1" required><span data-i18n="options_minutes"></span></label>
+    <label class="row"><span data-i18n="options_pollIntervalSec"></span><input type="number" name="pollIntervalSec" min="1" step="1" required><span data-i18n="options_seconds"></span></label>
+    <label class="row"><span data-i18n="options_ignoreStartSec"></span><input type="number" name="ignoreStartSec" min="0" step="1" required><span data-i18n="options_seconds"></span></label>
+    <label class="row"><span data-i18n="options_ignoreEndSec"></span><input type="number" name="ignoreEndSec" min="0" step="1" required><span data-i18n="options_seconds"></span></label>
+
+    <p><button id="btndefault" type="button" data-i18n="options_btndefault"></button></p>
+
     <script src="defaults.js"></script>
     <script src="options.js"></script>
   </body>
